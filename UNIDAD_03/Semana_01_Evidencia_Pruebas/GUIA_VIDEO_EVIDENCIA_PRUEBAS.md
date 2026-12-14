@@ -39,10 +39,14 @@ Si el entorno Python de `ai-services` nunca se configuró, instálalo también a
 
 ```bash
 cd ai-services
-python3 -m venv venv
+python3.11 -m venv venv
 source venv/bin/activate
-pip install -r requirements-dev.txt
+pip install --upgrade pip
+pip install -r requirements-dev.txt -r requirements-test.txt
+pip install "setuptools<81"
 ```
+
+> Nota: usar `python3.11` explícitamente (no `python3` a secas) — este proyecto fija Python 3.11 (ver `ai-services/Dockerfile`) y con Python 3.13 falla la instalación de `numpy`. Si no tienes `python3.11` instalado: `brew install python@3.11`.
 
 Abre dos ventanas que vas a usar durante la grabación:
 - **Terminal** (para correr los comandos de prueba automatizada)
@@ -54,18 +58,20 @@ Corre estos comandos **uno por uno, dejando que termine cada uno en pantalla** a
 
 | Caso | Comando a ejecutar | Qué decir/mostrar |
 |---|---|---|
-| **CP-EPIC03-001** (predicción exitosa con síntomas válidos) | `cd backend && npx jest tests/integration/symptomAnalyzer.integration.test.ts` | Señalar en consola que los tests pasan (`PASS`), especialmente los que responden `200` con `disease`/`confidence`/`recommendations` |
-| **CP-EPIC03-002** (síntomas inválidos → error de validación) | `npx jest tests/integration/symptomAnalyzer.integration.test.ts -t "400"` | Señalar los tests que verifican respuesta `400` |
-| **CP-EPIC03-003 / 004** (confidence alta / baja) | `cd ../ai-services && source venv/bin/activate && pytest tests/services/test_symptom_analysis_service.py -v` | Señalar los nombres de los tests relacionados a `confidence` |
-| | `pytest tests/llm/test_response_quality.py -v -k "TestUrgency"` | Señalar los casos del "golden dataset" (`GD-001`, `GD-003`) |
-| **CP-EPIC03-005** (circuit breaker si la IA no responde) | `cd ../backend && npx jest tests/unit/services/aiIntegration.test.ts -v` | Señalar los tests `CLOSED → OPEN` del circuit breaker |
-| **CP-EPIC03-007 / 008** (audio de tos válido / corrupto) | `cd ../ai-services && pytest tests/api/test_audio_analyzer_endpoints.py -v` | Señalar los tests de audio válido (200) y audio corrupto/silencio (400/422) |
+| **CP-EPIC03-001** (predicción exitosa con síntomas válidos) | `cd backend && npx jest tests/integration/symptomAnalyzer.integration.test.ts --coverage=false` | Señalar en consola que los tests pasan (`PASS`), especialmente los que responden `200` con `disease`/`confidence`/`recommendations` |
+| **CP-EPIC03-002** (síntomas inválidos → error de validación) | `npx jest tests/integration/symptomAnalyzer.integration.test.ts -t "400" --coverage=false` | Señalar los tests que verifican respuesta `400` |
+| **CP-EPIC03-003 / 004** (confidence alta / baja) | `cd ../ai-services && source venv/bin/activate && pytest tests/services/test_symptom_analysis_service.py -v --no-cov` | Señalar los nombres de los tests relacionados a `confidence` |
+| | `pytest tests/llm/test_response_quality.py -v -k "TestUrgency" --no-cov` | Señalar los casos del "golden dataset" (`GD-001`, `GD-003`) |
+| **CP-EPIC03-005** (circuit breaker si la IA no responde) | `cd ../backend && npx jest tests/unit/services/aiIntegration.test.ts --coverage=false` | Señalar los tests `CLOSED → OPEN` del circuit breaker |
+| **CP-EPIC03-007 / 008** (audio de tos válido / corrupto) | `cd ../ai-services && pytest tests/api/test_audio_analyzer_endpoints.py -v --no-cov` | Señalar los tests de audio válido (200) y audio corrupto/silencio (400/422) |
+
+> Nota: los flags `--coverage=false` (Jest) y `--no-cov` (pytest) son necesarios porque ambos proyectos exigen un umbral global de cobertura (70-80%) que una sola suite aislada no alcanza — sin el flag, los tests pasan igual pero el comando termina con error de cobertura, lo cual se ve mal en el video aunque no sea un fallo real.
 
 Opcional, si quieres mostrar cobertura (como en el PDF de referencia con xUnit + coverlet):
 
 ```bash
 cd ../backend
-npx jest --coverage tests/integration/symptomAnalyzer.integration.test.ts
+npx jest --coverage --coverageThreshold='{}' tests/integration/symptomAnalyzer.integration.test.ts
 ```
 
 Esto muestra el reporte de cobertura en consola, equivalente a lo que el PDF de referencia muestra con Coverlet.
